@@ -5,6 +5,7 @@ import random
 from typing import Any, Callable
 
 from gepa.adapters.default_adapter.default_adapter import DefaultAdapter
+from gepa.config import GEPAConfig
 from gepa.core.adapter import DataInst, GEPAAdapter, RolloutOutput, Trajectory
 from gepa.core.engine import GEPAEngine
 from gepa.core.result import GEPAResult
@@ -51,6 +52,8 @@ def optimize(
     # Reproducibility
     seed: int = 0,
     raise_on_exception: bool = True,
+    # Central config (optional): non-None values override corresponding kwargs
+    config: GEPAConfig | None = None,
 ):
     """
     GEPA is an evolutionary optimizer that evolves (multiple) text components of a complex system to optimize them towards a given metric.
@@ -126,6 +129,53 @@ def optimize(
     # Reproducibility
     - seed: The seed to use for the random number generator.
     """
+    # Apply overrides from config if provided (only for non-None values)
+    if config is not None:
+        reflection_lm = config.reflection_lm if config.reflection_lm is not None else reflection_lm
+        candidate_selection_strategy = (
+            config.candidate_selection_strategy
+            if config.candidate_selection_strategy is not None
+            else candidate_selection_strategy
+        )
+        skip_perfect_score = config.skip_perfect_score if config.skip_perfect_score is not None else skip_perfect_score
+        reflection_minibatch_size = (
+            config.reflection_minibatch_size if config.reflection_minibatch_size is not None else reflection_minibatch_size
+        )
+        perfect_score = config.perfect_score if config.perfect_score is not None else perfect_score
+
+        module_selector = config.module_selector if config.module_selector is not None else module_selector
+
+        use_merge = config.use_merge if config.use_merge is not None else use_merge
+        max_merge_invocations = (
+            config.max_merge_invocations if config.max_merge_invocations is not None else max_merge_invocations
+        )
+
+        max_metric_calls = config.max_metric_calls if config.max_metric_calls is not None else max_metric_calls
+
+        logger = config.logger if config.logger is not None else logger
+        run_dir = config.run_dir if config.run_dir is not None else run_dir
+        use_wandb = config.use_wandb if config.use_wandb is not None else use_wandb
+        wandb_api_key = config.wandb_api_key if config.wandb_api_key is not None else wandb_api_key
+        wandb_init_kwargs = config.wandb_init_kwargs if config.wandb_init_kwargs is not None else wandb_init_kwargs
+        use_mlflow = config.use_mlflow if config.use_mlflow is not None else use_mlflow
+        mlflow_tracking_uri = (
+            config.mlflow_tracking_uri if config.mlflow_tracking_uri is not None else mlflow_tracking_uri
+        )
+        mlflow_experiment_name = (
+            config.mlflow_experiment_name if config.mlflow_experiment_name is not None else mlflow_experiment_name
+        )
+        track_best_outputs = (
+            config.track_best_outputs if config.track_best_outputs is not None else track_best_outputs
+        )
+        display_progress_bar = (
+            config.display_progress_bar if config.display_progress_bar is not None else display_progress_bar
+        )
+
+        seed = config.seed if config.seed is not None else seed
+        raise_on_exception = (
+            config.raise_on_exception if config.raise_on_exception is not None else raise_on_exception
+        )
+
     if adapter is None:
         assert task_lm is not None, (
             "Since no adapter is provided, GEPA requires a task LM to be provided. Please set the `task_lm` parameter."
